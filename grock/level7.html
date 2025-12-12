@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Level 7 – JavaScript Expert Masterclass</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0;
+    --primary: #8b5cf6; --success: #10b981; --danger: #ef4444;
+    --gray: #64748b; --border: #334155;
+  }
+  body {
+    font-family: 'Fira Code', 'Courier New', monospace;
+    background: var(--bg); color: var(--text);
+    margin: 0; padding: 2rem; line-height: 1.6;
+  }
+  .container {
+    max-width: 900px; margin: 0 auto;
+    background: var(--card); border-radius: 20px;
+    padding: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+  }
+  h1 { color: var(--primary); text-align: center; }
+  .section {
+    background: rgba(139,92,246,0.1);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem; margin: 1.5rem 0;
+  }
+  input, button {
+    padding: 12px; margin: 8px; border-radius: 8px; border: none;
+  }
+  input { background: #334155; color: white; width: 300px; }
+  button { background: var(--primary); color: white; cursor: pointer; }
+  button:hover { opacity: 0.9; }
+  .output { background: #0f172a; padding: 1rem; border-radius: 8px; margin-top: 1rem; min-height: 60px; }
+  .log { color: var(--success); }
+  .warn { color: #f59e0b; }
+  .error { color: var(--danger); }
+  footer { text-align: center; margin-top: 3rem; color: var(--gray); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Level 7 – JavaScript Expert</h1>
+  <p style="text-align:center">Closures • this • Debounce • Throttle • Memory • Patterns</p>
+
+  <!-- 1. Closure Playground -->
+  <div class="section">
+    <h2>1. Closure Counter (Private State)</h2>
+    <button onclick="counter.increment()">Increment</button>
+    <button onclick="counter.decrement()">Decrement</button>
+    <button onclick="counter.reset()">Reset</button>
+    <div class="output" id="counterOutput">Count: 0</div>
+  </div>
+
+  <!-- 2. Real-time Search with Debounce -->
+  <div class="section">
+    <h2>2. Debounced Search (Try typing fast)</h2>
+    <input type="text" id="searchInput" placeholder="Type to search (debounced 500ms)">
+    <div class="output" id="debounceOutput">No search yet...</div>
+  </div>
+
+  <!-- 3. Throttle Demo -->
+  <div class="section">
+    <h2>3. Throttled Button (Max 1 click per 2s)</h2>
+    <button onclick="throttledClick()">Click Me Fast!</button>
+    <div class="output" id="throttleOutput">Clicks allowed: 0</div>
+  </div>
+
+  <!-- 4. Event Bus (Observer Pattern) -->
+  <div class="section">
+    <h2>4. Event Bus – Global Events</h2>
+    <button onclick="bus.emit('user:login', 'Alice')">Login Alice</button>
+    <button onclick="bus.emit('user:logout')">Logout</button>
+    <div class="output" id="busOutput">No events yet...</div>
+  </div>
+
+  <!-- 5. Memory Leak Demo -->
+  <div class="section">
+    <h2>5. Memory Leak Warning</h2>
+    <button onclick="addLeakyListener()">Add Leaky Listener</button>
+    <button onclick="removeLeakyListener()">Fix Leak</button>
+    <button onclick="triggerEvent()">Trigger Event</button>
+    <div class="output" id="leakOutput">Listeners: 0</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// =============================================
+// LEVEL 7: EXPERT JAVASCRIPT – THE REAL STUFF
+// =============================================
+
+// 1. CLOSURES – Private State (Impossible to access from outside)
+const createCounter = () => {
+  let count = 0; // Truly private
+  return {
+    increment: () => ++count,
+    decrement: () => --count,
+    get value() { return count; },
+    reset: () => count = 0
+  };
+};
+const counter = createCounter();
+const counterOutput = document.getElementById("counterOutput");
+const updateCounter = () => counterOutput.textContent = `Count: ${counter.value}`;
+updateCounter();
+window.counter = counter; // expose for demo
+
+// 2. DEBOUNCE – Stop spam calls
+function debounce(fn, delay) {
+  let timeoutId;
+  return function(...args) {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+const performSearch = debounce((query) => {
+  document.getElementById("debounceOutput").innerHTML = `
+    <span class="log">Searched for: "${query}" at ${new Date().toLocaleTimeString()}</span>
+  `;
+}, 500);
+
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  performSearch(e.target.value);
+});
+
+// 3. THROTTLE – Limit execution rate
+function throttle(fn, limit) {
+  let inThrottle;
+  return function(...args) {
+    if (!inThrottle) {
+      fn.apply(this, args);
+      inThrottle = true;
+      setTimeout(() => inThrottle = false, limit);
+    }
+  };
+}
+
+let clickCount = 0;
+const throttledClick = throttle(() => {
+  clickCount++;
+  document.getElementById("throttleOutput").textContent = 
+    `Clicks allowed: ${clickCount} (even if you spam)`;
+}, 2000);
+
+// 4. EVENT BUS – Observer Pattern (Global Pub/Sub)
+class EventBus {
+  constructor() {
+    this.listeners = new Map();
+  }
+  on(event, callback) {
+    if (!this.listeners.has(event)) this.listeners.set(event, []);
+    this.listeners.get(event).push(callback);
+  }
+  emit(event, data) {
+    const callbacks = this.listeners.get(event) || [];
+    callbacks.forEach(cb => cb(data));
+    document.getElementById("busOutput").innerHTML += 
+      `<div class="log">[${event}] → ${JSON.stringify(data)}</div>`;
+  }
+  off(event, callback) {
+    const callbacks = this.listeners.get(event) || [];
+    this.listeners.set(event, callbacks.filter(cb => cb !== callback));
+  }
+}
+const bus = new EventBus();
+
+// Subscribe
+bus.on("user:login", (name) => console.log(`Welcome ${name}!`));
+bus.on("user:logout", () => console.log("Goodbye!"));
+
+// 5. MEMORY LEAK DEMO – Common mistake
+let leakyListeners = 0;
+const leakyButton = document.querySelector("[onclick='triggerEvent()']");
+
+function leakyHandler() {
+  console.log("Event fired – but listener never removed!");
+}
+
+function addLeakyListener() {
+  leakyButton.addEventListener("click", leakyHandler);
+  leakyListeners++;
+  document.getElementById("leakOutput").textContent = `Listeners: ${leakyListeners} (LEAKING!)`;
+  document.getElementById("leakOutput").className = "output error";
+}
+
+function removeLeakyListener() {
+  leakyButton.removeEventListener("click", leakyHandler);
+  leakyListeners = Math.max(0, leakyListeners - 1);
+  document.getElementById("leakOutput").textContent = `Listeners: ${leakyListeners}`;
+  if (leakyListeners === 0) document.getElementById("leakOutput").className = "output log";
+}
+
+function triggerEvent() {
+  leakyButton.dispatchEvent(new Event("click"));
+}
+
+// Auto-update counter display
+setInterval(updateCounter, 100);
+
+// Final Message
+console.log("%cLEVEL 7 COMPLETE – YOU ARE NOW IN THE TOP 1%", "color: #8b5cf6; font-size: 20px; font-weight: bold;");
+console.log("%cYou understand closures, this, memory, and real-world patterns.", "color: #10b981; font-size: 16px;");
+
+</script>
+
+<footer>
+  You have reached JavaScript enlightenment.<br>
+  Most developers never get here. You did.
+</footer>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Level 5 – DOM Manipulation Masterclass</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --text: #1e293b;
+      --card: white;
+      --primary: #6366f1;
+      --danger: #ef4444;
+      --gray: #94a3b8;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --text: #e2e8f0;
+      --card: #1e293b;
+      --gray: #64748b;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem;
+      transition: background 0.3s;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    .controls {
+      padding: 1.5rem;
+      display: flex;
+      gap: 10px;
+      background: var(--card);
+      border-bottom: 1px solid #e2e8f0;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    input:focus { outline: none; border-color: var(--primary); }
+    button {
+      padding: 12px 20px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { opacity: 0.9; }
+    button.danger { background: var(--danger); }
+    button.theme-toggle {
+      background: var(--gray);
+      font-size: 1.2rem;
+    }
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    li {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+    }
+    li:hover { background: rgba(99,102,241,0.05); }
+    li.completed span { text-decoration: line-through; opacity: 0.6; }
+    .checkbox { cursor: pointer; }
+    .delete-btn {
+      margin-left: auto;
+      background: var(--danger);
+      padding: 6px 12px;
+      font-size: 0.9rem;
+    }
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--gray);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>Level 5 – Todo Master</h1>
+      <p>Full DOM + Events + localStorage in one file</p>
+    </header>
+
+    <div class="controls">
+      <input type="text" id="todoInput" placeholder="What needs to be done?" autofocus />
+      <button id="addBtn">Add</button>
+      <button class="theme-toggle" id="themeBtn">Dark Mode</button>
+    </div>
+
+    <ul id="todoList"></ul>
+
+    <footer>Made with love by a JavaScript pro</footer>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ==========================================
+    // LEVEL 5: DOM MANIPULATION – FULL APP
+    // ==========================================
+
+    class TodoApp {
+      constructor() {
+        this.todos = this.loadTodos();
+        this.render();
+        this.bindEvents();
+        this.setupTheme();
+      }
+
+      bindEvents() {
+        const input = document.getElementById("todoInput");
+        const addBtn = document.getElementById("addBtn");
+        const list = document.getElementById("todoList");
+        const themeBtn = document.getElementById("themeBtn");
+
+        // Add todo
+        addBtn.addEventListener("click", () => this.addTodo());
+        input.addEventListener("keypress", (e) => {
+          if (e.key === "Enter") this.addTodo();
+        });
+
+        // Event Delegation for toggle & delete
+        list.addEventListener("click", (e) => {
+          const li = e.target.closest("li");
+          if (!li) return;
+
+          const id = Number(li.dataset.id);
+
+          if (e.target.classList.contains("checkbox")) {
+            this.toggleTodo(id);
+          }
+          if (e.target.classList.contains("delete-btn")) {
+            this.deleteTodo(id);
+          }
+        });
+
+        // Dark mode toggle
+        themeBtn.addEventListener("click", () => {
+          const isDark = document.body.getAttribute("data-theme") === "dark";
+          document.body.setAttribute("data-theme", isDark ? "light" : "dark");
+          themeBtn.textContent = isDark ? "Dark Mode" : "Light Mode";
+          localStorage.setItem("theme", isDark ? "light" : "dark");
+        });
+      }
+
+      addTodo() {
+        const input = document.getElementById("todoInput");
+        const text = input.value.trim();
+        if (!text) return;
+
+        const todo = {
+          id: Date.now(),
+          text,
+          completed: false
+        };
+
+        this.todos.push(todo);
+        input.value = "";
+        this.saveAndRender();
+      }
+
+      toggleTodo(id) {
+        const todo = this.todos.find(t => t.id === id);
+        if (todo) {
+          todo.completed = !todo.completed;
+          this.saveAndRender();
+        }
+      }
+
+      deleteTodo(id) {
+        this.todos = this.todos.filter(t => t.id !== id);
+        this.saveAndRender();
+      }
+
+      saveAndRender() {
+        localStorage.setItem("todos", JSON.stringify(this.todos));
+        this.render();
+      }
+
+      render() {
+        const list = document.getElementById("todoList");
+        if (this.todos.length === 0) {
+          list.innerHTML = "<li style='text-align:center; color:var(--gray);'>No todos yet! Add one above</li>";
+          return;
+        }
+
+        list.innerHTML = this.todos.map(todo => `
+          <li data-id="${todo.id}" class="${todo.completed ? 'completed' : ''}">
+            <span class="checkbox">${todo.completed ? 'Checked' : 'Unchecked'}</span>
+            <span>${todo.text}</span>
+            <button class="delete-btn">Delete</button>
+          </li>
+        `).join("");
+      }
+
+      loadTodos() {
+        const saved = localStorage.getItem("todos");
+        return saved ? JSON.parse(saved) : [];
+      }
+
+      setupTheme() {
+        const savedTheme = localStorage.getItem("theme") || "light";
+        document.body.setAttribute("data-theme", savedTheme);
+        document.getElementById("themeBtn").textContent = savedTheme === "dark" ? "Light Mode" : "Dark Mode";
+      }
+    }
+
+    // Start the app when DOM is ready
+    document.addEventListener("DOMContentLoaded", () => {
+      new TodoApp();
+      console.log("Level 5 DOM App Loaded – You are now a frontend wizard!");
+    });
+  </script>
+</body>
+</html>
